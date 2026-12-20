@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'">
+<title>Firmas PDF</title>
+<meta name="theme-color" content="#1f4ed8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <strong>Firmas PDF</strong>
+  <nav id="tabs">
+    <button data-tab="sign" class="active">Firmar y editar</button>
+    <button data-tab="merge">Unir</button>
+    <button data-tab="img2pdf">Imágenes a PDF</button>
+    <button data-tab="pdf2jpg">PDF a JPG</button>
+  </nav>
+</header>
+
+<main>
+  <section id="sign" class="tab active">
+    <aside>
+      <label class="btn primary">Abrir PDF<input type="file" id="pdfInput" accept="application/pdf,.pdf" hidden></label>
+      <h3>Mis firmas</h3>
+      <label class="btn">Agregar firmas (PNG)<input type="file" id="sigInput" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+      <label class="check"><input type="checkbox" id="removeBg" checked> Quitar fondo blanco</label>
+      <p class="hint">Nombra cada archivo como el nombre que aparece en el documento, p. ej. <em>Juan Perez.png</em>. Toca una firma para ponerla a mano.</p>
+      <ul id="sigList"></ul>
+    </aside>
+
+    <div class="work">
+      <div class="toolbar" id="toolbar" hidden>
+        <button id="autoBtn" class="primary">Firmar automáticamente</button>
+        <button id="replaceBtn">Cambiar texto</button>
+        <button id="textBtn">Agregar texto</button>
+        <button id="dateBtn">Fecha de hoy</button>
+        <button id="exportBtn" class="primary">Guardar PDF</button>
+      </div>
+      <div class="props" id="props" hidden>
+        <input type="text" id="pText" aria-label="Texto">
+        <input type="number" id="pSize" min="4" max="96" step="0.5" aria-label="Tamaño de letra">
+        <select id="pFont" aria-label="Tipo de letra"><option value="sans">Arial</option><option value="serif">Times</option><option value="mono">Courier</option></select>
+        <label class="check"><input type="checkbox" id="pBold"> Negrita</label>
+        <input type="color" id="pColor" aria-label="Color">
+        <button id="allPagesBtn">Repetir en todas las páginas</button>
+        <button id="delBtn" class="danger">Eliminar</button>
+      </div>
+      <p id="status" class="status" role="status">Agrega tus firmas y abre un PDF.</p>
+      <div id="pages"></div>
+    </div>
+  </section>
+
+  <section id="merge" class="tab">
+    <div class="panel">
+      <h2>Unir PDF e imágenes</h2>
+      <label class="btn primary">Agregar archivos<input type="file" accept="application/pdf,.pdf,image/*" multiple hidden></label>
+      <ol class="files"></ol>
+      <button class="primary go" disabled>Unir en un PDF</button>
+      <p class="status" role="status"></p>
+    </div>
+  </section>
+
+  <section id="img2pdf" class="tab">
+    <div class="panel">
+      <h2>Imágenes a PDF</h2>
+      <label class="btn primary">Agregar imágenes<input type="file" accept="image/*" multiple hidden></label>
+      <ol class="files"></ol>
+      <label>Tamaño de página
+        <select id="pageSize"><option value="a4">A4 con margen</option><option value="fit">Igual a la imagen</option></select>
+      </label>
+      <button class="primary go" disabled>Crear PDF</button>
+      <p class="status" role="status"></p>
+    </div>
+  </section>
+
+  <section id="pdf2jpg" class="tab">
+    <div class="panel">
+      <h2>PDF a JPG</h2>
+      <label class="btn primary">Elegir PDF<input type="file" accept="application/pdf,.pdf" hidden></label>
+      <ol class="files"></ol>
+      <label>Calidad
+        <select id="dpi"><option value="96">Ligera (96 dpi)</option><option value="150" selected>Normal (150 dpi)</option><option value="300">Alta (300 dpi)</option></select>
+      </label>
+      <button class="primary go" disabled>Convertir</button>
+      <p class="status" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<div id="result" hidden>
+  <span></span>
+  <button id="dlBtn" class="primary">Descargar</button>
+  <button id="shareBtn">Compartir</button>
+  <button id="closeBtn" aria-label="Cerrar">✕</button>
+</div>
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

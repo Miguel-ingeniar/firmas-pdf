@@ -1,0 +1,12 @@
+# Nunca subir documentos ni firmas reales a GitHub
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.zip
+firmas/
+pruebas/
+!docs/icons/*.png
+.claude/
+__pycache__/

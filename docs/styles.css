@@ -1,0 +1,61 @@
+:root { --blue: #1f4ed8; --line: #d7dbe3; --bg: #eef0f4; --ink: #1c2230; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 8px 14px; background: #fff; border-bottom: 1px solid var(--line); }
+nav { display: flex; gap: 4px; overflow-x: auto; max-width: 100%; }
+nav button { border: 0; background: none; white-space: nowrap; }
+nav button.active { background: var(--blue); color: #fff; }
+button, .btn, select, input[type=text], input[type=number] { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
+button, .btn { cursor: pointer; display: inline-block; text-align: center; }
+button:disabled { opacity: .45; cursor: default; }
+.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+.danger { color: #b42318; }
+button.on { outline: 3px solid #f5b301; }
+.tab { display: none; }
+.tab.active { display: block; }
+#sign.active { display: grid; grid-template-columns: 270px minmax(0, 1fr); align-items: start; }
+aside { padding: 14px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 0; max-height: 100vh; overflow: auto; }
+aside h3 { margin: 10px 0 0; }
+.hint { font-size: 13px; color: #5b6375; margin: 0; }
+.check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+#sigList { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+#sigList li { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+#sigList img { width: 74px; height: 38px; object-fit: contain; cursor: pointer; }
+#sigList input { flex: 1; min-width: 0; padding: 4px 6px; }
+#sigList button { padding: 4px 8px; }
+.work { padding: 0 14px 90px; }
+.toolbar, .props { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.work > .toolbar, .work > .props { position: sticky; top: 0; z-index: 20; background: var(--bg); padding: 8px 0; }
+.work > .props { top: 56px; }
+#pText { flex: 1; min-width: 160px; }
+#pSize { width: 80px; }
+.status { color: #444c5e; white-space: pre-line; }
+.page { position: relative; margin: 0 auto 14px; max-width: 900px; background: #fff; box-shadow: 0 1px 6px #0002; container-type: inline-size; }
+.page canvas { display: block; width: 100%; height: 100%; }
+.page.placing { cursor: crosshair; }
+.item { position: absolute; touch-action: none; cursor: move; user-select: none; }
+.item.sig img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.item.sig { outline: 1px dashed #1f4ed866; }
+.item.sig.review { outline: 2px dashed #e08600; background: #ffb0001a; }
+.item.text { white-space: pre; line-height: 1.2; }
+.item.cover { cursor: default; pointer-events: none; }
+.item.selected { outline: 2px solid var(--blue); }
+.handle { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); border: 3px solid #fff; cursor: nwse-resize; display: none; }
+.selected .handle { display: block; }
+.hit { position: absolute; border: 1px solid #f5b301; background: #f5b30126; cursor: pointer; padding: 0; border-radius: 2px; }
+.panel { max-width: 640px; margin: 20px auto; padding: 0 14px 90px; display: flex; flex-direction: column; gap: 12px; }
+.files { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.files li { display: flex; gap: 6px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.files li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.files button { padding: 2px 10px; }
+#result { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(560px, calc(100% - 20px)); display: flex; gap: 8px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: 0 6px 24px #0003; z-index: 40; }
+#result span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 760px) {
+  nav { flex-wrap: wrap; width: 100%; }
+  nav button { flex: 1 1 40%; }
+  #sign.active { display: block; }
+  aside { position: static; max-height: none; }
+  #sigList { max-height: 190px; overflow: auto; }
+  .work > .props { position: fixed; top: auto; bottom: 0; left: 0; right: 0; padding: 8px; border-top: 1px solid var(--line); z-index: 30; max-height: 45vh; overflow: auto; }
+}
