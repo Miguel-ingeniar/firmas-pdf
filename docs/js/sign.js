@@ -90,17 +90,34 @@ $('#sigInput').onchange = async e => {
 
 /* ---------- Documento ---------- */
 
+const hasChanges = () => items.length > 0;
+
+// Quita el PDF abierto y deja la pantalla lista para otro.
+function closeDoc() {
+  setMode(null);
+  select(null);
+  observer.disconnect();
+  doc?.pdf.loadingTask.destroy();
+  doc = null;
+  items = [];
+  pagesEl.textContent = '';
+  $('#toolbar').hidden = true;
+  $('#result').hidden = true;
+  status('PDF cerrado. Abre otro cuando quieras.');
+}
+
+$('#closeDocBtn').onclick = () => {
+  if (hasChanges() && !confirm('Se perderán las firmas y cambios de este PDF que no hayas guardado. ¿Cerrarlo?')) return;
+  closeDoc();
+};
+
 async function load(file) {
+  if (doc && hasChanges() && !confirm('Ya hay un PDF abierto con firmas o cambios sin guardar. ¿Reemplazarlo por el nuevo?')) return;
   status('Abriendo…');
   const bytes = new Uint8Array(await file.arrayBuffer());
   const pdf = await openPdf(bytes);
-  if (doc) doc.pdf.loadingTask.destroy();
-  observer.disconnect();
+  if (doc) closeDoc();
   doc = { name: file.name, bytes, pdf, pages: [] };
-  items = [];
-  select(null);
-  setMode(null);
-  pagesEl.textContent = '';
 
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
