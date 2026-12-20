@@ -13,6 +13,63 @@ let nextId = 1;
 
 const status = text => { statusEl.textContent = text; };
 
+// Las imágenes de las firmas se reutilizan; así no se rompen si se renombra o recarga la lista.
+const urls = new Map();
+const urlFor = blob => { if (!urls.has(blob)) urls.set(blob, URL.createObjectURL(blob)); return urls.get(blob); };
+
+/* ---------- Historial (deshacer / rehacer) ---------- */
+
+const undoStack = [], redoStack = [];
+const snapshot = () => items.map(({ el, ...rest }) => ({ ...rest }));
+
+function syncHistory() {
+  $('#undoBtn').disabled = !undoStack.length;
+  $('#redoBtn').disabled = !redoStack.length;
+}
+
+// Se llama justo ANTES de cambiar algo, para poder volver a ese estado.
+function commit() {
+  undoStack.push(snapshot());
+  if (undoStack.length > 100) undoStack.shift();
+  redoStack.length = 0;
+  syncHistory();
+}
+
+function clearHistory() {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  syncHistory();
+}
+
+function restore(state) {
+  items.forEach(i => i.el?.remove());
+  items = state.map(s => ({ ...s }));
+  select(null);
+  items.forEach(draw);
+}
+
+function travel(from, to, message) {
+  if (!doc || !from.length) return;
+  setMode(null);
+  to.push(snapshot());
+  restore(from.pop());
+  syncHistory();
+  status(message);
+}
+
+const undo = () => travel(undoStack, redoStack, 'Cambio deshecho.');
+const redo = () => travel(redoStack, undoStack, 'Cambio rehecho.');
+$('#undoBtn').onclick = undo;
+$('#redoBtn').onclick = redo;
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  // Dentro de una casilla de texto, Ctrl+Z deshace lo que se escribe allí.
+  if (e.target.tagName === 'TEXTAREA' || (e.target.tagName === 'INPUT' && /text|number/.test(e.target.type))) return;
+  const key = e.key.toLowerCase();
+  if (key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (key === 'y' || (key === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+
 /* ---------- Biblioteca de firmas ---------- */
 
 // Recorta márgenes vacíos y, si se pide, vuelve transparente el fondo blanco.
@@ -48,12 +105,11 @@ async function prepareImage(file, removeBg) {
 }
 
 async function refreshSignatures() {
-  signatures.forEach(s => URL.revokeObjectURL(s.url));
-  signatures = (await listSignatures()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  signatures =(await listSignatures()).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const list = $('#sigList');
   list.textContent = '';
   for (const sig of signatures) {
-    sig.url = URL.createObjectURL(sig.blob);
+    sig.url = urlFor(sig.blob);
     const li = document.createElement('li');
     const img = Object.assign(new Image(), { src: sig.url, alt: sig.name, title: 'Poner en la página visible' });
     img.onclick = () => addManual(sig);
@@ -100,6 +156,7 @@ function closeDoc() {
   doc?.pdf.loadingTask.destroy();
   doc = null;
   items = [];
+  clearHistory();
   pagesEl.textContent = '';
   $('#toolbar').hidden = true;
   $('#result').hidden = true;
@@ -118,6 +175,7 @@ async function load(file) {
   const pdf = await openPdf(bytes);
   if (doc) closeDoc();
   doc = { name: file.name, bytes, pdf, pages: [] };
+  clearHistory();
 
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
@@ -192,8 +250,9 @@ function remove(filter) {
 
 function autoSign() {
   if (!signatures.length) return status('Primero agrega firmas en "Mis firmas".');
-  remove(i => i.auto);
   const matches = findMatches(doc.pages, signatures);
+  if (matches.length || items.some(i => i.auto)) commit();
+  remove(i => i.auto);
   let review = 0;
   for (const m of matches) {
     const p = doc.pages[m.page];
@@ -231,6 +290,7 @@ function addManual(sig) {
   const page = visiblePage(), c = visibleCenter(page);
   let w = 130, h = w * sig.aspect;
   if (h > 70) { h = 70; w = h / sig.aspect; }
+  commit();
   select(add({ type: 'sig', page, sigId: sig.id, blob: sig.blob, url: sig.url, x: c.x - w / 2, y: c.y - h / 2, w, h }));
 }
 
@@ -270,6 +330,7 @@ async function replacePiece(page, piece) {
   setMode(null);
   await renderPage(page);
   const box = { x: piece.x - 0.5, y: piece.y - piece.size * 0.95, w: piece.w + 1, h: piece.size * 1.25 };
+  commit();
   const cover = add({ type: 'cover', page, ...box, color: paperColor(page, box.x - 2, box.y + box.h / 2) });
   select(add(textItem({ page, group: cover.group, x: piece.x, y: piece.y - piece.size * 0.95, text: piece.str, size: Math.round(piece.size * 2) / 2, font: piece.font })));
   status('Edita el texto en la barra. Lo original queda tapado, no borrado del archivo.');
@@ -283,6 +344,7 @@ function pagePointer(e, page) {
   e.preventDefault();
   const p = doc.pages[page], r = p.el.getBoundingClientRect();
   const x = (e.clientX - r.left) / r.width * p.width, y = (e.clientY - r.top) / r.height * p.height;
+  commit();
   const item = add(textItem({ page, x, y: y - 8, text: pendingText || 'Texto' }));
   pendingText = null;
   setMode(null);
@@ -346,7 +408,9 @@ function startDrag(e, item, resizing) {
   const from = { px: e.clientX, py: e.clientY, x: item.x, y: item.y, w: item.w, h: item.h, size: item.size, width: item.el.offsetWidth * k };
   const el = item.el;
   el.setPointerCapture(e.pointerId);
+  let recorded = false;
   el.onpointermove = ev => {
+    if (!recorded) { recorded = true; commit(); } // solo si de verdad se mueve
     const dx = (ev.clientX - from.px) * k, dy = (ev.clientY - from.py) * k;
     if (!resizing) {
       item.x = Math.min(Math.max(from.x + dx, -10), p.width - 10);
@@ -381,16 +445,23 @@ function select(item) {
   }
 }
 
+let editing = null, editedAt = 0;
 for (const [id, key, read] of [['#pText', 'text', e => e.value], ['#pSize', 'size', e => Math.min(Math.max(Number(e.value) || 11, 4), 96)], ['#pFont', 'font', e => e.value], ['#pBold', 'bold', e => e.checked], ['#pColor', 'color', e => e.value]]) {
   $(id).addEventListener('input', e => {
     if (!selected) return;
+    // Una ráfaga de teclas cuenta como un solo cambio.
+    const now = Date.now();
+    if (editing !== selected || now - editedAt > 1200) commit();
+    editing = selected;
+    editedAt = now;
     selected[key] = read(e.target);
     draw(selected);
   });
 }
 
-$('#delBtn').onclick = () => { const g = selected.group, id = selected.id; remove(i => i.id === id || (i.type === 'cover' && i.group === g)); };
+$('#delBtn').onclick = () => { commit(); const g = selected.group, id = selected.id; remove(i => i.id === id || (i.type === 'cover' && i.group === g)); };
 $('#allPagesBtn').onclick = () => {
+  commit();
   const source = selected, from = doc.pages[source.page];
   doc.pages.forEach((p, page) => {
     if (page === source.page) return;
